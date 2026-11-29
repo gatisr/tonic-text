@@ -134,14 +134,16 @@ fn parse_xml(content: &[u8]) -> anyhow::Result<Xml> {
     let content = match content {
         [0xef, 0xbb, 0xbf, rest @ ..] => rest,
         [bom @ (0xfe | 0xff), _, rest @ ..] => {
-            let unit = |c: &[u8]| {
+            let unit = |c: &[u8; 2]| {
                 if *bom == 0xfe {
-                    u16::from_be_bytes([c[0], c[1]])
+                    u16::from_be_bytes(*c)
                 } else {
-                    u16::from_le_bytes([c[0], c[1]])
+                    u16::from_le_bytes(*c)
                 }
             };
-            utf16 = String::from_utf16_lossy(&rest.chunks_exact(2).map(unit).collect::<Vec<_>>());
+            utf16 = String::from_utf16_lossy(
+                &rest.as_chunks::<2>().0.iter().map(unit).collect::<Vec<_>>(),
+            );
             utf16.as_bytes()
         }
         _ => content,

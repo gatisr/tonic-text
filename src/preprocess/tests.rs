@@ -346,7 +346,8 @@ fn indexer_json() {
 #[test]
 #[ignore]
 fn real_indexer_latvian() {
-    let dir = std::env::var("MODELS_DIR").expect("set MODELS_DIR to the folder with onnx/unicode_indexer.json");
+    let dir = std::env::var("MODELS_DIR")
+        .expect("set MODELS_DIR to the folder with onnx/unicode_indexer.json");
     let json = std::fs::read_to_string(format!("{dir}/onnx/unicode_indexer.json")).unwrap();
     let ix = UnicodeIndexer::from_json(&json).unwrap();
     let s = "Šaurā šosejā čukstēja zaļš zāles stiebrs un ūdens noplūde virtuvē 😀 2024. gadā, -5 °C, 3,5%, €5, plkst. 14:30, VID, x ass, W";
