@@ -239,6 +239,24 @@
         "[IVX]+",
         "a", "i", "o"
       ]
+    },
+    "questions": {
+      "prefix": "vai",
+      "question_words": [
+        "vai", "kas", "ko", "kam", "kā", "kur", "kurp", "kurienes", "kurieni", "kad", "kāpēc", "kapēc",
+        "kādēļ", "kālab", "kamdēļ", "cik", "cikos",
+        "kurš", "kura", "kuru", "kuram", "kurai", "kurā", "kuri", "kuras", "kuriem", "kurām", "kurus", "kuros", "kurās",
+        "kāds", "kāda", "kādu", "kādam", "kādai", "kādā", "kādi", "kādas", "kādiem", "kādām", "kādus", "kādos", "kādās"
+      ],
+      "lead": [
+        "un", "bet", "a", "tad", "nu", "tātad", "taču", "tomēr", "jeb",
+        "jā", "nē", "ne", "labi", "klau", "ei", "ak", "ā", "ahā", "hm", "ok", "okei"
+      ],
+      "prepositions": [
+        "ar", "par", "no", "uz", "pie", "pēc", "līdz", "kopš", "bez", "pret", "aiz", "pa", "pār", "zem", "virs",
+        "starp", "priekš", "caur", "ap", "gar", "pirms", "iekš", "ārpus", "blakus", "pāri", "dēļ", "labad"
+      ],
+      "subordinators": ["ja", "ka", "lai", "jo", "kamēr", "kaut", "tiklīdz", "kopš", "pirms", "līdz", "nekā", "it"]
     }
   }
 }

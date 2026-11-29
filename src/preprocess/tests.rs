@@ -87,6 +87,82 @@ fn check_lv(cases: &[(&str, &str)]) {
 }
 
 #[test]
+fn latvian_questions() {
+    let same = |s| (s, s);
+    check_lv(&[
+        // Yes/no questions; the prefix takes the case of the word after it, which keeps its own.
+        ("Tu nāksi?", "Vai Tu nāksi?"),
+        ("Jānis jau atbrauca?", "Vai Jānis jau atbrauca?"),
+        ("Tiešām?", "Vai Tiešām?"),
+        ("Tu nenāksi rīt?", "Vai Tu nenāksi rīt?"),
+        ("Ar tevi var runāt?", "Vai Ar tevi var runāt?"),
+        // Alternative question: the "or" mid-sentence is not a question word at the start.
+        ("Tu dzersi tēju vai kafiju?", "Vai Tu dzersi tēju vai kafiju?"),
+        ("Tu nāksi, vai paliksi mājās?", "Vai Tu nāksi, vai paliksi mājās?"),
+        // Already a question: particle, question words in any case form, after a preposition.
+        same("Vai tu nāksi?"),
+        same("Kur tu biji?"),
+        same("Ko tu dari?"),
+        same("Kāpēc gan ne?"),
+        same("Cik tas maksā?"),
+        same("Kurā stāvā tu dzīvo?"),
+        same("Kādu grāmatu tu lasi?"),
+        same("Ar ko tu runāji?"),
+        same("No kurienes tu esi?"),
+        same("Kopš kura laika tu te dzīvo?"),
+        // Colloquial word order: question word second.
+        same("Tu kur biji?"),
+        same("Tev cik gadu?"),
+        same("Tu ar ko runāji?"),
+        // Tag questions and bare interjections.
+        same("Ejam, vai ne?"),
+        same("Labi, jā?"),
+        same("Jā?"),
+        same("Ko?"),
+        // Conjunctions and interjections stay before the particle.
+        ("Bet tu nāksi?", "Bet vai tu nāksi?"),
+        ("Un tu tam tici?", "Un vai tu tam tici?"),
+        ("Labi, ejam?", "Labi, vai ejam?"),
+        ("Nu, tu nāksi?", "Nu, vai tu nāksi?"),
+        same("Un kur tu biji?"),
+        same("Nu, kāpēc ne?"),
+        // Address and subordinate clauses: the particle goes to the main clause.
+        ("Jāni, tu nāksi?", "Jāni, vai tu nāksi?"),
+        ("Nāksi, Jāni?", "Vai Nāksi, Jāni?"),
+        ("Tu nāksi, Jāni?", "Vai Tu nāksi, Jāni?"),
+        ("Ja būs laiks, tu nāksi?", "Ja būs laiks, vai tu nāksi?"),
+        ("Tu nāksi, ja būs laiks?", "Vai Tu nāksi, ja būs laiks?"),
+        ("Tu zini, kur viņš ir?", "Vai Tu zini, kur viņš ir?"),
+        ("Tu domā, ka viņš nāks?", "Vai Tu domā, ka viņš nāks?"),
+        same("Ja būs laiks, kur iesim?"),
+        same("Jāni, kur tu biji?"),
+        same("Kur tu biji, kad es zvanīju?"),
+        // Several sentences, dialogue, quotes, an introduced question.
+        ("Labi. Ejam? Jā!", "Labi. Vai Ejam? Jā!"),
+        ("Ejam? Kur? Kad?", "Vai Ejam? Kur? Kad?"),
+        ("- Ejam pusdienās? - viņš jautāja.", "- Vai Ejam pusdienās? - viņš jautāja"),
+        ("\"Ejam?\" viņš jautāja.", "\"Vai Ejam?\" viņš jautāja"),
+        ("Viņš jautāja: \"Tu nāksi?\"", "Viņš jautāja: \"Vai Tu nāksi?\""),
+        ("Viņš jautāja: «kur tu biji?»", "Viņš jautāja: «kur tu biji?»"),
+        ("Viņš teica \"labi\", tu piekriti?", "Vai Viņš teica \"labi\", tu piekriti?"),
+        ("Nu... tu nāksi?", "Nu... vai tu nāksi?"),
+        // Abbreviations are expanded first, so their dot is no sentence end.
+        ("Tas ir, piem., tavs?", "Vai Tas ir, piemēram, tavs?"),
+        same("Ejam, labi?"),
+        // Statements and exclamations are untouched.
+        same("Ejam pusdienās"),
+        same("Ejam pusdienās!"),
+    ]);
+    // No rule for English.
+    assert_eq!(normalize_text("Shall we?", "en", &indexer()), "Shall we?");
+    // Switched off: word lists kept, text untouched.
+    let mut json = ActiveRules::builtin().json;
+    json["lv"]["questions"]["enabled"] = false.into();
+    let rules = parse_rules(&json.to_string()).unwrap();
+    assert_eq!(apply_rules("Tu nāksi?", "lv", &rules), "Tu nāksi?".nfkd().collect::<String>());
+}
+
+#[test]
 fn latvian_cardinals() {
     check_lv(&[
         ("0", "nulle"),

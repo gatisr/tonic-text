@@ -9,6 +9,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::letters::Letters;
 use crate::numbers::Numbers;
+use crate::questions::Questions;
 
 pub const LANGS: &[&str] = &[
     "ar", "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it",
@@ -52,11 +53,12 @@ fn is_emoji(c: char) -> bool {
 /// Per-language text rules from `src/normalizers.json` (or its runtime override
 /// `{DATA_DIR}/normalizers.json`):
 /// `{"<lang>" | "*": {"replace": [[from, to]], "regex": [[pattern, replacement]], "numbers": {..},
-/// "letters": {..}, "abbreviations": {..}, "chapter_words": [..], "max_chunk_len": n, "sample": ".."}}`.
+/// "letters": {..}, "questions": {..}, "abbreviations": {..}, "chapter_words": [..], "max_chunk_len": n, "sample": ".."}}`.
 /// Order: the language's `replace`, its `regex` (abbreviations, dates, units →
 /// words and digits), its `numbers` (digits → words, see `numbers.rs`), its `letters` (acronyms
 /// and lone letters → letter names, see `letters.rs`; last so units and digits are already words
-/// and number agreement never sees a letter name), then the shared `"*"` rules (symbols, quotes,
+/// and number agreement never sees a letter name), its `questions` (yes/no question → prefixed
+/// with a particle, see `questions.rs`), then the shared `"*"` rules (symbols, quotes,
 /// space before punctuation). The rest steers the chunker and the Studio: `abbreviations` that
 /// do not end a sentence, `chapter_words` that start a heading in plain text ("Chapter 3"),
 /// `max_chunk_len` (chars per model call, for scripts that need shorter input) and the preview
@@ -76,6 +78,7 @@ pub struct LangRules {
     regex: Vec<(Regex, String)>,
     numbers: Option<Numbers>,
     letters: Option<Letters>,
+    questions: Option<Questions>,
     #[serde(default)]
     pub abbreviations: Abbreviations,
     #[serde(default)]
@@ -248,6 +251,9 @@ pub fn apply_rules(text: &str, lang: &str, rules: &Rules) -> String {
         }
         if let Some(letters) = &r.letters {
             t = letters.spell(&t);
+        }
+        if let Some(questions) = &r.questions {
+            t = questions.ask(&t);
         }
     }
     t
