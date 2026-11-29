@@ -29,9 +29,8 @@ static END: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"[.!?…]+["'”“’»)\]]*(?:\s|$)"#).unwrap_or_else(|_| unreachable!())
 });
 /// Where a quoted or introduced question starts: `:`, `;`, or an opening quote.
-static OPEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"[:;„«]|(?:^|\s)["'“]"#).unwrap_or_else(|_| unreachable!())
-});
+static OPEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"[:;„«]|(?:^|\s)["'“]"#).unwrap_or_else(|_| unreachable!()));
 const QUOTES: &[char] = &['"', '\'', '“', '”', '„', '«', '»', '‘', '’'];
 
 #[derive(Deserialize)]

@@ -97,8 +97,14 @@ fn latvian_questions() {
         ("Tu nenāksi rīt?", "Vai Tu nenāksi rīt?"),
         ("Ar tevi var runāt?", "Vai Ar tevi var runāt?"),
         // Alternative question: the "or" mid-sentence is not a question word at the start.
-        ("Tu dzersi tēju vai kafiju?", "Vai Tu dzersi tēju vai kafiju?"),
-        ("Tu nāksi, vai paliksi mājās?", "Vai Tu nāksi, vai paliksi mājās?"),
+        (
+            "Tu dzersi tēju vai kafiju?",
+            "Vai Tu dzersi tēju vai kafiju?",
+        ),
+        (
+            "Tu nāksi, vai paliksi mājās?",
+            "Vai Tu nāksi, vai paliksi mājās?",
+        ),
         // Already a question: particle, question words in any case form, after a preposition.
         same("Vai tu nāksi?"),
         same("Kur tu biji?"),
@@ -140,11 +146,23 @@ fn latvian_questions() {
         // Several sentences, dialogue, quotes, an introduced question.
         ("Labi. Ejam? Jā!", "Labi. Vai Ejam? Jā!"),
         ("Ejam? Kur? Kad?", "Vai Ejam? Kur? Kad?"),
-        ("- Ejam pusdienās? - viņš jautāja.", "- Vai Ejam pusdienās? - viņš jautāja"),
+        (
+            "- Ejam pusdienās? - viņš jautāja.",
+            "- Vai Ejam pusdienās? - viņš jautāja",
+        ),
         ("\"Ejam?\" viņš jautāja.", "\"Vai Ejam?\" viņš jautāja"),
-        ("Viņš jautāja: \"Tu nāksi?\"", "Viņš jautāja: \"Vai Tu nāksi?\""),
-        ("Viņš jautāja: «kur tu biji?»", "Viņš jautāja: «kur tu biji?»"),
-        ("Viņš teica \"labi\", tu piekriti?", "Vai Viņš teica \"labi\", tu piekriti?"),
+        (
+            "Viņš jautāja: \"Tu nāksi?\"",
+            "Viņš jautāja: \"Vai Tu nāksi?\"",
+        ),
+        (
+            "Viņš jautāja: «kur tu biji?»",
+            "Viņš jautāja: «kur tu biji?»",
+        ),
+        (
+            "Viņš teica \"labi\", tu piekriti?",
+            "Vai Viņš teica \"labi\", tu piekriti?",
+        ),
         ("Nu... tu nāksi?", "Nu... vai tu nāksi?"),
         // Abbreviations are expanded first, so their dot is no sentence end.
         ("Tas ir, piem., tavs?", "Vai Tas ir, piemēram, tavs?"),
@@ -159,7 +177,10 @@ fn latvian_questions() {
     let mut json = ActiveRules::builtin().json;
     json["lv"]["questions"]["enabled"] = false.into();
     let rules = parse_rules(&json.to_string()).unwrap();
-    assert_eq!(apply_rules("Tu nāksi?", "lv", &rules), "Tu nāksi?".nfkd().collect::<String>());
+    assert_eq!(
+        apply_rules("Tu nāksi?", "lv", &rules),
+        "Tu nāksi?".nfkd().collect::<String>()
+    );
 }
 
 #[test]
