@@ -53,8 +53,8 @@ fn is_emoji(c: char) -> bool {
 /// Per-language text rules from `src/normalizers.json` (or its runtime override
 /// `{DATA_DIR}/normalizers.json`):
 /// `{"<lang>" | "*": {"replace": [[from, to]], "regex": [[pattern, replacement]], "numbers": {..},
-/// "letters": {..}, "questions": {..}, "abbreviations": {..}, "chapter_words": [..], "max_chunk_len": n, "sample": ".."}}`.
-/// Order: the language's `replace`, its `regex` (abbreviations, dates, units →
+/// "roman_ordinals": "..", "letters": {..}, "questions": {..}, "abbreviations": {..}, "chapter_words": [..], "max_chunk_len": n, "sample": ".."}}`.
+/// Order: the language's `replace`, its `roman_ordinals`, its `regex` (abbreviations, dates, units →
 /// words and digits), its `numbers` (digits → words, see `numbers.rs`), its `letters` (acronyms
 /// and lone letters → letter names, see `letters.rs`; last so units and digits are already words
 /// and number agreement never sees a letter name), its `questions` (yes/no question → prefixed
@@ -76,6 +76,10 @@ pub struct LangRules {
     replace: Vec<(String, String)>,
     #[serde(default, deserialize_with = "regexes")]
     regex: Vec<(Regex, String)>,
+    /// Mark written after a Roman numeral (`[IVX]`, canonical, 1..=39) that comes before a
+    /// lowercase word, so the `regex` and `numbers` rules read it as an ordinal ("XXI gadsimts"
+    /// → "21. gadsimts"). Single `V`/`X` are left alone ("X paaudze", "V veida").
+    roman_ordinals: Option<String>,
     numbers: Option<Numbers>,
     letters: Option<Letters>,
     questions: Option<Questions>,
@@ -236,12 +240,89 @@ fn collapse_ws(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Superscript digits become `^` + digits (a power: NFKD alone would read "2²" as "22") and a
+/// vulgar fraction glued to a digit gets a space ("1½" would decompose to "11⁄2").
+fn before_nfkd(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut sup = false;
+    let mut prev_digit = false;
+    for c in text.chars() {
+        let d = match c {
+            '⁰' | '⁴'..='⁹' => char::from_digit(c as u32 - 0x2070, 10),
+            '¹' => Some('1'),
+            '²' => Some('2'),
+            '³' => Some('3'),
+            '⁻' => Some('-'),
+            _ => None,
+        };
+        match d {
+            Some(d) => {
+                if !sup {
+                    out.push('^');
+                }
+                out.push(d);
+            }
+            None => {
+                if prev_digit && matches!(c, '¼'..='¾' | '⅐'..='⅞') {
+                    out.push(' ');
+                }
+                out.push(c);
+            }
+        }
+        sup = d.is_some();
+        prev_digit = c.is_ascii_digit();
+    }
+    out
+}
+
+/// Value of a canonically written `[IVX]+` numeral ("IIII" and "VX" are not numerals).
+fn roman(s: &str) -> Option<u32> {
+    let digits: Vec<i32> = s
+        .chars()
+        .map(|c| match c {
+            'I' => 1,
+            'V' => 5,
+            _ => 10,
+        })
+        .collect();
+    let n: i32 = digits
+        .iter()
+        .enumerate()
+        .map(|(i, &d)| match digits.get(i + 1) {
+            Some(&next) if next > d => -d,
+            _ => d,
+        })
+        .sum();
+    let mut rest = n;
+    let mut canonical = String::new();
+    for (v, r) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+        while rest >= v {
+            canonical.push_str(r);
+            rest -= v;
+        }
+    }
+    ((1..40).contains(&n) && canonical == s).then_some(n as u32)
+}
+
+fn roman_ordinals(text: &str, mark: &str) -> String {
+    static RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b([IVX]+)(\s+\p{Ll})").unwrap_or_else(|e| panic!("{e}")));
+    RE.replace_all(text, |c: &regex::Captures| match roman(&c[1]) {
+        Some(n) if !matches!(&c[1], "V" | "X") => format!("{n}{mark}{}", &c[2]),
+        _ => c[0].to_string(),
+    })
+    .into_owned()
+}
+
 /// NFKD, emoji strip, then the language's and the shared `"*"` rules (no indexer cleanup).
 pub fn apply_rules(text: &str, lang: &str, rules: &Rules) -> String {
-    let mut t: String = text.nfkd().filter(|&c| !is_emoji(c)).collect();
+    let mut t: String = before_nfkd(text).nfkd().filter(|&c| !is_emoji(c)).collect();
     for r in for_lang(rules, lang) {
         for (from, to) in &r.replace {
             t = t.replace(from.as_str(), to);
+        }
+        if let Some(mark) = &r.roman_ordinals {
+            t = roman_ordinals(&t, mark);
         }
         for (re, to) in &r.regex {
             t = re.replace_all(&t, to.as_str()).into_owned();

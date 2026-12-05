@@ -48,7 +48,7 @@ fn symbols_and_spacing() {
             "en",
             &ix
         ),
-        "a-b \"c\"'d' x y z p q 1, for example, me at home'hi'!"
+        "a-b \"c\"'d' x y z p q number 1, for example, me at home'hi'!"
     );
     assert_eq!(normalize_text("Hello ?", "en", &ix), "Hello?");
     assert_eq!(normalize_text("Hello", "en", &ix), "Hello.");
@@ -314,6 +314,118 @@ fn latvian_decimals_time_dates_units() {
 }
 
 #[test]
+fn latvian_math_and_symbols() {
+    check_lv(&[
+        ("1+1=2", "viens plus viens ir divi"),
+        ("10 - 3 = 7", "desmit mīnus trīs ir septiņi"),
+        ("10 − 3", "desmit mīnus trīs"),
+        ("3*4=12", "trīs reiz četri ir divpadsmit"),
+        ("12:4=3", "divpadsmit dalīts ar četri ir trīs"),
+        ("12 / 4", "divpadsmit dalīts ar četri"),
+        ("10÷2", "desmit dalīts ar divi"),
+        ("2² un 3³", "divi kvadrātā un trīs kubā"),
+        (
+            "x² + y² = z²",
+            "iks kvadrātā plus igrek kvadrātā ir zē kvadrātā",
+        ),
+        ("2^10", "divi pakāpē desmit"),
+        ("10⁻³", "desmit pakāpē mīnus trīs"),
+        ("√16", "kvadrātsakne no sešpadsmit"),
+        (
+            "x > 5, a >= b, c ≤ d, e != f, g ≠ h",
+            "iks lielāks par pieci, a lielāks vai vienāds ar bē, cē mazāks vai vienāds ar dē, ē nav vienāds ar ef, gē nav vienāds ar hā",
+        ),
+        (
+            "1/2 tases, 3/4 stundas",
+            "puse tases, trīs ceturtdaļas stundas",
+        ),
+        (
+            "1½ stundas, ⅓ no visa, ⅖",
+            "viens ar pusi stundas, viena trešdaļa no visa, divas piektdaļas",
+        ),
+        (
+            "24/7, 50/50",
+            "divdesmit četri septiņi, piecdesmit piecdesmit",
+        ),
+        ("Mačs 2:1", "Mačs divi pret viens"),
+        ("5 - 10 minūtes", "pieci līdz desmit minūtes"),
+        (
+            "1x nedēļā, 3x dienā",
+            "vienu reizi nedēļā, trīs reizes dienā",
+        ),
+        (
+            "5 m², 1 m2, 3 km²",
+            "pieci kvadrātmetri, viens kvadrātmetrs, trīs kvadrātkilometri",
+        ),
+        ("Atsauce¹ un vēl².", "Atsauce un vēl"),
+        ("(skatīt augstāk)¹ teksts", "(skatīt augstāk) teksts"),
+        ("XXXX gadi", "XXXX gadi"),
+        (
+            "+371 67 123 456",
+            "plus trīs simti septiņdesmit viens, sešdesmit septiņi, simt divdesmit trīs, četri simti piecdesmit seši",
+        ),
+        ("info@firma.lv", "info et firma punkts el vē"),
+        ("#5", "numur pieci"),
+        // Roman numerals before a lowercase word are ordinals; lone V and X are letters.
+        (
+            "I nodaļa, XXI gs. sākumā",
+            "pirmā nodaļa, divdesmit pirmā gadsimta sākumā",
+        ),
+        (
+            "X paaudze, V veida, IIII stāvs",
+            "X paaudze, V veida, IIII stāvs",
+        ),
+    ]);
+}
+
+#[test]
+fn english_math_and_symbols() {
+    let ix = indexer();
+    for (input, expected) in [
+        ("1+1=2", "1 plus 1 equals 2."),
+        ("10 - 3 = 7", "10 minus 3 equals 7."),
+        ("12:4=3, 5 × 6", "12 divided by 4 equals 3, 5 times 6."),
+        ("x² + y² = z²", "x squared plus y squared equals z squared."),
+        (
+            "√16 and 2^10",
+            "the square root of 16 and 2 to the power of 10.",
+        ),
+        (
+            "x > 5, a <= b",
+            "x is greater than 5, a is less than or equal to b.",
+        ),
+        (
+            "1/2 cup, 1½ tbsp, ¾",
+            "one half cup, 1 and a half tbsp, 3 quarters.",
+        ),
+        (
+            "-5 °C, 1 °F, 15%",
+            "minus 5 degrees Celsius, 1 degree Fahrenheit, 15 percent.",
+        ),
+        (
+            "$19.99, €5, $1 only",
+            "19.99 dollars, 5 euros, 1 dollar only.",
+        ),
+        ("2:1 at 10:30", "2 to 1 at 10:30."),
+        (
+            "Mr. Smith vs. Dr. Jones",
+            "Mister Smith versus Doctor Jones.",
+        ),
+        ("Pages 5–10, No. 7", "Pages 5 to 10, number 7."),
+        ("A note¹ here.", "A note here."),
+        ("(see above)¹ text", "(see above) text."),
+        ("see [1]² here", "see 1 here."),
+        ("www.example.com", "w w w dot example dot com."),
+    ] {
+        assert_eq!(
+            normalize_text(input, "en", &ix),
+            expected,
+            "input: {input:?}"
+        );
+    }
+}
+
+#[test]
 fn latvian_abbreviations() {
     check_lv(&[
         ("utt.", "un tā tālāk"),
@@ -350,16 +462,17 @@ fn latvian_letters() {
         ),
         ("3 x 4", "trīs reiz četri"),
         ("12 EUR un EUR", "divpadsmit eiro un eiro"),
-        // Kept: word-like acronyms, short words, Roman numerals, long or shouted caps words,
+        // Kept: word-like acronyms, short words, Roman numerals not before a lowercase word,
+        // long or shouted caps words,
         // dotted abbreviations, letters without a name, mixed case.
         ("NATO un ANO", "NATO un ANO"),
         ("Tas NAV labi", "Tas NAV labi"),
-        ("XX gadsimts, Pēteris I", "XX gadsimts, Pēteris I"),
+        ("XX gadsimts, Pēteris I", "divdesmitais gadsimts, Pēteris I"),
         ("IEVADS", "IEVADS"),
         ("MANS SUNS", "MANS SUNS"),
         ("PVN DEKLARĀCIJA", "pē vē en DEKLARĀCIJA"),
         ("a) punkts, i un o", "a) punkts, i un o"),
-        ("e.g. www.x.lv", "e.g. www.x.lv"),
+        ("e.g. www.x.lv", "e.g. vē vē vē punkts iks punkts el vē"),
         ("Ā, saprotu", "Ā, saprotu"),
         ("eID un LaTeX", "eID un LaTeX"),
     ]);
@@ -380,7 +493,7 @@ fn languages_without_number_data_keep_digits() {
     );
     assert_eq!(
         normalize_text("Chapter 1, 50%", "en", &ix),
-        "Chapter 1, 50%."
+        "Chapter 1, 50 percent."
     );
 }
 
